@@ -1051,37 +1051,47 @@ export default function App() {
   }
 
   async function invitePartner() {
-    if (!roomCode) return;
-    const inviteUrl = new URL(window.location.href);
-    inviteUrl.search = '';
-    inviteUrl.hash = '';
-    inviteUrl.searchParams.set('room', roomCode);
-    const shareData = {
-      title: 'HeartSync — Join my little world',
-      text: 'Come join me in our HeartSync room ♡',
-      url: inviteUrl.toString()
-    };
+  if (!roomCode) {
+    setError('Create a room first before inviting your partner.');
+    return;
+  }
 
-    try {
-      if (navigator.share) {
-        await navigator.share(shareData);
-        setInviteStatus('Invitation shared ♡');
-      } else {
-        await navigator.clipboard.writeText(inviteUrl.toString());
-        setInviteStatus('Invitation link copied ♡');
-      }
-    } catch (shareError) {
-      if (shareError?.name !== 'AbortError') {
-        try {
-          await navigator.clipboard.writeText(inviteUrl.toString());
-          setInviteStatus('Invitation link copied ♡');
-        } catch {
-          setError('Could not share the invitation. Try copying the room code.');
-        }
+  const inviteUrl = new URL(window.location.href);
+  inviteUrl.search = '';
+  inviteUrl.hash = '';
+  inviteUrl.searchParams.set('room', roomCode);
+
+  const link = inviteUrl.toString();
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(link);
+    } else {
+      const textArea = document.createElement('textarea');
+      textArea.value = link;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-9999px';
+      textArea.style.top = '0';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+
+      const copied = document.execCommand('copy');
+      document.body.removeChild(textArea);
+
+      if (!copied) {
+        throw new Error('Clipboard copy failed');
       }
     }
-    setTimeout(() => setInviteStatus(''), 3000);
+
+    setError('');
+    setInviteStatus('Invitation link copied successfully ♡');
+  } catch (err) {
+    setError('Unable to copy the invitation link. Please copy it manually.');
   }
+
+  setTimeout(() => setInviteStatus(''), 4000);
+} 
 
   function updateTouchPulse(event, pressureOverride) {
     const rawPressure = pressureOverride ?? (typeof event.pressure === 'number' ? event.pressure : 0.5);
@@ -1272,14 +1282,21 @@ export default function App() {
               </button>
             </div>
 
-            <button
-              type="button"
-              className="primary-btn"
-              onClick={invitePartner}
-              style={{ width: '100%', marginTop: '18px' }}
-            >
-              ♡ Invite Your Partner
-            </button>
+            <a
+  href={`${window.location.origin}${window.location.pathname}?room=${roomCode}`}
+  target="_blank"
+  rel="noopener noreferrer"
+  className="primary-btn"
+  style={{
+    width: '100%',
+    marginTop: '18px',
+    display: 'block',
+    textAlign: 'center',
+    textDecoration: 'none'
+  }}
+>
+  ♡ Invite Your Partner
+</a>
             {inviteStatus && (
               <div className="error-note" style={{ textAlign: 'center' }}>
                 {inviteStatus}
